@@ -3,6 +3,8 @@ from typing import cast
 from textnode import (
     TextNode,
     TextType,
+    extract_markdown_images,
+    extract_markdown_links,
     split_nodes_delimiter,
     text_node_to_html_node,
 )
@@ -167,6 +169,60 @@ class TestSplitNodesDelimiter(unittest.TestCase):
     def test_empty_delimiter_raises_value_error(self):
         with self.assertRaisesRegex(ValueError, "cannot be empty"):
             split_nodes_delimiter([TextNode("text")], "", TextType.CODE)
+
+
+class TestMarkdownExtraction(unittest.TestCase):
+    def test_extract_markdown_images(self):
+        matches = extract_markdown_images(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png)"
+        )
+
+        self.assertListEqual(
+            [("image", "https://i.imgur.com/zjjcJKZ.png")],
+            matches,
+        )
+
+    def test_extract_multiple_markdown_images(self):
+        text = (
+            "![rick roll](https://i.imgur.com/aKaOqIh.gif) and "
+            "![obi wan](https://i.imgur.com/fJRm4Vk.jpeg)"
+        )
+
+        self.assertEqual(
+            extract_markdown_images(text),
+            [
+                ("rick roll", "https://i.imgur.com/aKaOqIh.gif"),
+                ("obi wan", "https://i.imgur.com/fJRm4Vk.jpeg"),
+            ],
+        )
+
+    def test_extract_markdown_links(self):
+        text = (
+            "This is text with a link [to boot dev](https://www.boot.dev) and "
+            "[to youtube](https://www.youtube.com/@bootdotdev)"
+        )
+
+        self.assertEqual(
+            extract_markdown_links(text),
+            [
+                ("to boot dev", "https://www.boot.dev"),
+                ("to youtube", "https://www.youtube.com/@bootdotdev"),
+            ],
+        )
+
+    def test_link_extraction_excludes_images(self):
+        text = "![an image](image.png) and [a link](https://example.com)"
+
+        self.assertEqual(
+            extract_markdown_links(text),
+            [("a link", "https://example.com")],
+        )
+
+    def test_extract_markdown_returns_empty_list_when_no_match(self):
+        text = "Plain text without markdown links or images"
+
+        self.assertEqual(extract_markdown_images(text), [])
+        self.assertEqual(extract_markdown_links(text), [])
 
 
 

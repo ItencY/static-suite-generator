@@ -1,6 +1,11 @@
 from enum import Enum
+import re
 
 from htmlnode import LeafNode
+
+_MARKDOWN_IMAGE_PATTERN = re.compile(r"!\[([^\]]*)\]\(([^)]*)\)")
+_MARKDOWN_LINK_PATTERN = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)]*)\)")
+
 
 class TextType(Enum):
     TEXT = "text"
@@ -64,3 +69,11 @@ def split_nodes_delimiter(
                 new_nodes.append(TextNode(section, section_type))
 
     return new_nodes
+
+
+def extract_markdown_images(text: str) -> list[tuple[str, str]]:
+    return _MARKDOWN_IMAGE_PATTERN.findall(text)
+
+
+def extract_markdown_links(text: str) -> list[tuple[str, str]]:
+    return _MARKDOWN_LINK_PATTERN.findall(text)
