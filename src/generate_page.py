@@ -14,7 +14,10 @@ def extract_title(markdown: str) -> str:
 
 
 def generate_page(
-    from_path: str | Path, template_path: str | Path, dest_path: str | Path
+    from_path: str | Path,
+    template_path: str | Path,
+    dest_path: str | Path,
+    basepath: str = "/",
 ) -> None:
     print(f"Generating page from {from_path} to {dest_path} using {template_path}")
     markdown = Path(from_path).read_text(encoding="utf-8")
@@ -23,6 +26,9 @@ def generate_page(
     title = extract_title(markdown)
     full_html = template.replace("{{ Title }}", title).replace(
         "{{ Content }}", html_content
+    )
+    full_html = full_html.replace('href="/', f'href="{basepath}').replace(
+        'src="/', f'src="{basepath}'
     )
 
     destination = Path(dest_path)
@@ -34,6 +40,7 @@ def generate_pages_recursive(
     dir_path_content: str | Path,
     template_path: str | Path,
     dest_dir_path: str | Path,
+    basepath: str = "/",
 ) -> None:
     content_directory = Path(dir_path_content)
     destination_directory = Path(dest_dir_path)
@@ -46,4 +53,5 @@ def generate_pages_recursive(
             source_path,
             template_path,
             destination_directory / relative_path,
+            basepath,
         )

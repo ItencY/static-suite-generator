@@ -47,6 +47,25 @@ class TestGeneratePage(unittest.TestCase):
                 "<p>A <b>bold</b> paragraph.</p></div></main>",
             )
 
+    def test_replaces_root_relative_asset_and_link_paths(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            markdown_path = root / "index.md"
+            template_path = root / "template.html"
+            destination_path = root / "index.html"
+            markdown_path.write_text("# Hello", encoding="utf-8")
+            template_path.write_text(
+                '<a href="/blog">Blog</a><img src="/images/photo.png">'
+                "{{ Content }}",
+                encoding="utf-8",
+            )
+
+            generate_page(markdown_path, template_path, destination_path, "/repo/")
+
+            generated_html = destination_path.read_text(encoding="utf-8")
+            self.assertIn('href="/repo/blog"', generated_html)
+            self.assertIn('src="/repo/images/photo.png"', generated_html)
+
 
 class TestGeneratePagesRecursive(unittest.TestCase):
     def test_generates_markdown_pages_in_matching_directory_structure(self):
@@ -54,7 +73,7 @@ class TestGeneratePagesRecursive(unittest.TestCase):
             root = Path(temporary_directory)
             content_directory = root / "content"
             template_path = root / "template.html"
-            destination_directory = root / "public"
+            destination_directory = root / "docs"
             (content_directory / "blog" / "post").mkdir(parents=True)
             (content_directory / "index.md").write_text("# Home", encoding="utf-8")
             (content_directory / "blog" / "post" / "index.md").write_text(
@@ -62,17 +81,23 @@ class TestGeneratePagesRecursive(unittest.TestCase):
             )
             (content_directory / "notes.txt").write_text("Not a page", encoding="utf-8")
             template_path.write_text(
-                "<title>{{ Title }}</title>{{ Content }}", encoding="utf-8"
+                '<title>{{ Title }}</title><link href="/index.css">'
+                "{{ Content }}",
+                encoding="utf-8",
             )
 
             generate_pages_recursive(
-                content_directory, template_path, destination_directory
+                content_directory, template_path, destination_directory, "/repo/"
             )
 
             home_page = destination_directory / "index.html"
-            self.assertIn("<title>Home</title>", home_page.read_text(encoding="utf-8"))
+            home_html = home_page.read_text(encoding="utf-8")
+            self.assertIn("<title>Home</title>", home_html)
+            self.assertIn('href="/repo/index.css"', home_html)
             nested_page = destination_directory / "blog" / "post" / "index.html"
-            self.assertIn("<title>Blog post</title>", nested_page.read_text(encoding="utf-8"))
+            self.assertIn(
+                "<title>Blog post</title>", nested_page.read_text(encoding="utf-8")
+            )
             self.assertFalse((destination_directory / "notes.html").exists())
 
 

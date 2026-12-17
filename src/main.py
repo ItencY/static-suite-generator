@@ -1,5 +1,6 @@
 from pathlib import Path
 import shutil
+import sys
 
 from generate_page import generate_pages_recursive
 
@@ -16,7 +17,7 @@ def copy_files_recursive(source: Path, destination: Path) -> None:
     print(f"Copied {source} to {destination}")
 
 
-def copy_static_to_public(source: Path, destination: Path) -> None:
+def copy_static_to_docs(source: Path, destination: Path) -> None:
     if not source.is_dir():
         raise FileNotFoundError(f"Static source directory does not exist: {source}")
 
@@ -40,11 +41,13 @@ def copy_static_to_public(source: Path, destination: Path) -> None:
 
 def main() -> None:
     project_root = Path(__file__).resolve().parent.parent
-    copy_static_to_public(project_root / "static", project_root / "public")
+    basepath = sys.argv[1] if len(sys.argv) > 1 else "/"
+    copy_static_to_docs(project_root / "static", project_root / "docs")
     generate_pages_recursive(
         project_root / "content",
         project_root / "template.html",
-        project_root / "public",
+        project_root / "docs",
+        basepath,
     )
 
 
