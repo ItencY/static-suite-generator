@@ -1,6 +1,6 @@
 import unittest
 
-from htmlnode import HTMLNode, LeafNode
+from htmlnode import HTMLNode, LeafNode, ParentNode
 
 
 class TestHTMLNode(unittest.TestCase):
@@ -56,6 +56,70 @@ class TestLeafNode(unittest.TestCase):
             repr(node),
             "LeafNode(tag=p, value=Hello, world!, props=None)",
         )
+
+
+class TestParentNode(unittest.TestCase):
+    def test_parent_to_html_with_children(self):
+        child_node = LeafNode("span", "child")
+        parent_node = ParentNode("div", [child_node])
+
+        self.assertEqual(parent_node.to_html(), "<div><span>child</span></div>")
+
+    def test_parent_to_html_with_grandchildren(self):
+        grandchild_node = LeafNode("b", "grandchild")
+        child_node = ParentNode("span", [grandchild_node])
+        parent_node = ParentNode("div", [child_node])
+
+        self.assertEqual(
+            parent_node.to_html(),
+            "<div><span><b>grandchild</b></span></div>",
+        )
+
+    def test_parent_to_html_with_multiple_children(self):
+        node = ParentNode(
+            "p",
+            [
+                LeafNode("b", "Bold text"),
+                LeafNode(None, "Normal text"),
+                LeafNode("i", "italic text"),
+                LeafNode(None, "Normal text"),
+            ],
+        )
+
+        self.assertEqual(
+            node.to_html(),
+            "<p><b>Bold text</b>Normal text<i>italic text</i>Normal text</p>",
+        )
+
+    def test_parent_to_html_with_no_children(self):
+        node = ParentNode("div", [])
+
+        self.assertEqual(node.to_html(), "<div></div>")
+
+    def test_parent_to_html_with_props(self):
+        node = ParentNode("div", [], {"class": "container"})
+
+        self.assertEqual(node.to_html(), '<div class="container"></div>')
+
+    def test_parent_requires_tag_and_children(self):
+        with self.assertRaises(TypeError):
+            ParentNode(children=[])
+        with self.assertRaises(TypeError):
+            ParentNode("div")
+
+    def test_parent_to_html_without_tag_raises_value_error(self):
+        node = ParentNode("div", [])
+        node.tag = None
+
+        with self.assertRaisesRegex(ValueError, "no tag"):
+            node.to_html()
+
+    def test_parent_to_html_without_children_raises_value_error(self):
+        node = ParentNode("div", [])
+        node.children = None
+
+        with self.assertRaisesRegex(ValueError, "no children"):
+            node.to_html()
 
 
 if __name__ == "__main__":
