@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from generate_page import extract_title, generate_page
+from generate_page import extract_title, generate_page, generate_pages_recursive
 
 
 class TestExtractTitle(unittest.TestCase):
@@ -46,6 +46,34 @@ class TestGeneratePage(unittest.TestCase):
                 "<title>Hello</title><main><div><h1>Hello</h1>"
                 "<p>A <b>bold</b> paragraph.</p></div></main>",
             )
+
+
+class TestGeneratePagesRecursive(unittest.TestCase):
+    def test_generates_markdown_pages_in_matching_directory_structure(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            content_directory = root / "content"
+            template_path = root / "template.html"
+            destination_directory = root / "public"
+            (content_directory / "blog" / "post").mkdir(parents=True)
+            (content_directory / "index.md").write_text("# Home", encoding="utf-8")
+            (content_directory / "blog" / "post" / "index.md").write_text(
+                "# Blog post", encoding="utf-8"
+            )
+            (content_directory / "notes.txt").write_text("Not a page", encoding="utf-8")
+            template_path.write_text(
+                "<title>{{ Title }}</title>{{ Content }}", encoding="utf-8"
+            )
+
+            generate_pages_recursive(
+                content_directory, template_path, destination_directory
+            )
+
+            home_page = destination_directory / "index.html"
+            self.assertIn("<title>Home</title>", home_page.read_text(encoding="utf-8"))
+            nested_page = destination_directory / "blog" / "post" / "index.html"
+            self.assertIn("<title>Blog post</title>", nested_page.read_text(encoding="utf-8"))
+            self.assertFalse((destination_directory / "notes.html").exists())
 
 
 if __name__ == "__main__":

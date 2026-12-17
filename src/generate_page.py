@@ -28,3 +28,22 @@ def generate_page(
     destination = Path(dest_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     destination.write_text(full_html, encoding="utf-8")
+
+
+def generate_pages_recursive(
+    dir_path_content: str | Path,
+    template_path: str | Path,
+    dest_dir_path: str | Path,
+) -> None:
+    content_directory = Path(dir_path_content)
+    destination_directory = Path(dest_dir_path)
+
+    for source_path in content_directory.rglob("*.md"):
+        if not source_path.is_file():
+            continue
+        relative_path = source_path.relative_to(content_directory).with_suffix(".html")
+        generate_page(
+            source_path,
+            template_path,
+            destination_directory / relative_path,
+        )
