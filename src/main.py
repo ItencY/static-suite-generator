@@ -1,6 +1,8 @@
 from pathlib import Path
 import shutil
 
+from generate_page import generate_page
+
 
 def copy_files_recursive(source: Path, destination: Path) -> None:
     if source.is_dir():
@@ -39,6 +41,11 @@ def copy_static_to_public(source: Path, destination: Path) -> None:
 def main() -> None:
     project_root = Path(__file__).resolve().parent.parent
     copy_static_to_public(project_root / "static", project_root / "public")
+    generate_page(
+        project_root / "content" / "index.md",
+        project_root / "template.html",
+        project_root / "public" / "index.html",
+    )
 
 
 if __name__ == "__main__":

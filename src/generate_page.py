@@ -1,0 +1,30 @@
+from pathlib import Path
+
+from markdown_to_html import markdown_to_html_node
+
+
+def extract_title(markdown: str) -> str:
+    for line in markdown.splitlines():
+        if line.startswith("# "):
+            title = line[2:].strip()
+            if title:
+                return title
+
+    raise ValueError("Markdown document does not contain an h1 heading")
+
+
+def generate_page(
+    from_path: str | Path, template_path: str | Path, dest_path: str | Path
+) -> None:
+    print(f"Generating page from {from_path} to {dest_path} using {template_path}")
+    markdown = Path(from_path).read_text(encoding="utf-8")
+    template = Path(template_path).read_text(encoding="utf-8")
+    html_content = markdown_to_html_node(markdown).to_html()
+    title = extract_title(markdown)
+    full_html = template.replace("{{ Title }}", title).replace(
+        "{{ Content }}", html_content
+    )
+
+    destination = Path(dest_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(full_html, encoding="utf-8")
