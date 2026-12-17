@@ -1,6 +1,11 @@
 import unittest
 from typing import cast
-from textnode import TextNode, TextType, text_node_to_html_node
+from textnode import (
+    TextNode,
+    TextType,
+    split_nodes_delimiter,
+    text_node_to_html_node,
+)
 
 
 class TestTextNode(unittest.TestCase):
@@ -76,6 +81,92 @@ class TestTextNode(unittest.TestCase):
         node = TextNode("This is a text node", TextType.LINK, "https://boot.dev")
         node2 = TextNode("This is a text node", TextType.LINK)  # Defaults to url=None
         self.assertNotEqual(node, node2)
+
+
+class TestSplitNodesDelimiter(unittest.TestCase):
+    def test_splits_code_delimiter(self):
+        node = TextNode("This is text with a `code block` word")
+
+        self.assertEqual(
+            split_nodes_delimiter([node], "`", TextType.CODE),
+            [
+                TextNode("This is text with a ", TextType.TEXT),
+                TextNode("code block", TextType.CODE),
+                TextNode(" word", TextType.TEXT),
+            ],
+        )
+
+    def test_splits_bold_delimiter(self):
+        node = TextNode("This is **bold** text")
+
+        self.assertEqual(
+            split_nodes_delimiter([node], "**", TextType.BOLD),
+            [
+                TextNode("This is ", TextType.TEXT),
+                TextNode("bold", TextType.BOLD),
+                TextNode(" text", TextType.TEXT),
+            ],
+        )
+
+    def test_splits_italic_delimiter(self):
+        node = TextNode("This is _italic_ text")
+
+        self.assertEqual(
+            split_nodes_delimiter([node], "_", TextType.ITALIC),
+            [
+                TextNode("This is ", TextType.TEXT),
+                TextNode("italic", TextType.ITALIC),
+                TextNode(" text", TextType.TEXT),
+            ],
+        )
+
+    def test_splits_multiple_delimited_sections(self):
+        node = TextNode("`first` and `second`")
+
+        self.assertEqual(
+            split_nodes_delimiter([node], "`", TextType.CODE),
+            [
+                TextNode("first", TextType.CODE),
+                TextNode(" and ", TextType.TEXT),
+                TextNode("second", TextType.CODE),
+            ],
+        )
+
+    def test_preserves_non_text_nodes(self):
+        node = TextNode("already bold", TextType.BOLD)
+
+        result = split_nodes_delimiter([node], "`", TextType.CODE)
+
+        self.assertEqual(result, [node])
+        self.assertIs(result[0], node)
+
+    def test_splits_text_nodes_and_keeps_non_text_nodes_in_order(self):
+        first = TextNode("before `code` after")
+        bold = TextNode("bold", TextType.BOLD)
+        last = TextNode("last")
+
+        self.assertEqual(
+            split_nodes_delimiter([first, bold, last], "`", TextType.CODE),
+            [
+                TextNode("before ", TextType.TEXT),
+                TextNode("code", TextType.CODE),
+                TextNode(" after", TextType.TEXT),
+                bold,
+                last,
+            ],
+        )
+
+    def test_unmatched_delimiter_raises_value_error(self):
+        with self.assertRaisesRegex(ValueError, "Unmatched delimiter"):
+            split_nodes_delimiter(
+                [TextNode("This has `no closing delimiter")],
+                "`",
+                TextType.CODE,
+            )
+
+    def test_empty_delimiter_raises_value_error(self):
+        with self.assertRaisesRegex(ValueError, "cannot be empty"):
+            split_nodes_delimiter([TextNode("text")], "", TextType.CODE)
 
 
 

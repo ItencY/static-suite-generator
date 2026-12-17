@@ -40,3 +40,27 @@ def text_node_to_html_node(text_node: TextNode) -> LeafNode:
         return LeafNode("img", "", {"src": text_node.url, "alt": text_node.text})
     else:
         raise ValueError(f"Unknown TextType: {text_node.text_type}")
+
+
+def split_nodes_delimiter(
+    old_nodes: list[TextNode], delimiter: str, text_type: TextType
+) -> list[TextNode]:
+    if not delimiter:
+        raise ValueError("Delimiter cannot be empty")
+
+    new_nodes = []
+    for old_node in old_nodes:
+        if old_node.text_type != TextType.TEXT:
+            new_nodes.append(old_node)
+            continue
+
+        sections = old_node.text.split(delimiter)
+        if len(sections) % 2 == 0:
+            raise ValueError(f"Unmatched delimiter {delimiter!r} in text node")
+
+        for index, section in enumerate(sections):
+            if section:
+                section_type = text_type if index % 2 else TextType.TEXT
+                new_nodes.append(TextNode(section, section_type))
+
+    return new_nodes
