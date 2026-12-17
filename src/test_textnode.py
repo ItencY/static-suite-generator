@@ -6,6 +6,8 @@ from textnode import (
     extract_markdown_images,
     extract_markdown_links,
     split_nodes_delimiter,
+    split_nodes_image,
+    split_nodes_link,
     text_node_to_html_node,
 )
 
@@ -223,6 +225,97 @@ class TestMarkdownExtraction(unittest.TestCase):
 
         self.assertEqual(extract_markdown_images(text), [])
         self.assertEqual(extract_markdown_links(text), [])
+
+
+class TestSplitNodesImageAndLink(unittest.TestCase):
+    def test_split_images(self):
+        node = TextNode(
+            "This is text with an ![image](https://i.imgur.com/zjjcJKZ.png) and "
+            "another ![second image](https://i.imgur.com/3elNhQu.png)",
+            TextType.TEXT,
+        )
+
+        self.assertListEqual(
+            [
+                TextNode("This is text with an ", TextType.TEXT),
+                TextNode(
+                    "image", TextType.IMAGE, "https://i.imgur.com/zjjcJKZ.png"
+                ),
+                TextNode(" and another ", TextType.TEXT),
+                TextNode(
+                    "second image",
+                    TextType.IMAGE,
+                    "https://i.imgur.com/3elNhQu.png",
+                ),
+            ],
+            split_nodes_image([node]),
+        )
+
+    def test_split_links(self):
+        node = TextNode(
+            "This is text with a link [to boot dev](https://www.boot.dev) and "
+            "[to youtube](https://www.youtube.com/@bootdotdev)",
+            TextType.TEXT,
+        )
+
+        self.assertListEqual(
+            [
+                TextNode("This is text with a link ", TextType.TEXT),
+                TextNode("to boot dev", TextType.LINK, "https://www.boot.dev"),
+                TextNode(" and ", TextType.TEXT),
+                TextNode(
+                    "to youtube",
+                    TextType.LINK,
+                    "https://www.youtube.com/@bootdotdev",
+                ),
+            ],
+            split_nodes_link([node]),
+        )
+
+    def test_split_nodes_preserves_non_text_nodes(self):
+        image = TextNode("already an image", TextType.IMAGE, "image.png")
+        link = TextNode("already a link", TextType.LINK, "https://example.com")
+
+        image_result = split_nodes_image([image])
+        link_result = split_nodes_link([link])
+
+        self.assertIs(image_result[0], image)
+        self.assertIs(link_result[0], link)
+
+    def test_split_nodes_preserves_text_without_matches(self):
+        node = TextNode("plain text")
+
+        self.assertEqual(
+            split_nodes_image([node]),
+            [TextNode("plain text", TextType.TEXT)],
+        )
+        self.assertEqual(
+            split_nodes_link([node]),
+            [TextNode("plain text", TextType.TEXT)],
+        )
+
+    def test_split_links_does_not_split_images(self):
+        node = TextNode("![image](image.png)")
+
+        self.assertEqual(
+            split_nodes_link([node]),
+            [TextNode("![image](image.png)", TextType.TEXT)],
+        )
+
+    def test_split_nodes_keeps_multiple_nodes_in_order(self):
+        first = TextNode("before ![image](image.png)")
+        existing_link = TextNode("existing link", TextType.LINK, "link")
+        last = TextNode("after")
+
+        self.assertEqual(
+            split_nodes_image([first, existing_link, last]),
+            [
+                TextNode("before ", TextType.TEXT),
+                TextNode("image", TextType.IMAGE, "image.png"),
+                existing_link,
+                last,
+            ],
+        )
 
 
 

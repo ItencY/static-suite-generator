@@ -77,3 +77,35 @@ def extract_markdown_images(text: str) -> list[tuple[str, str]]:
 
 def extract_markdown_links(text: str) -> list[tuple[str, str]]:
     return _MARKDOWN_LINK_PATTERN.findall(text)
+
+
+def _split_nodes_by_pattern(
+    old_nodes: list[TextNode], pattern: re.Pattern[str], text_type: TextType
+) -> list[TextNode]:
+    new_nodes: list[TextNode] = []
+    for old_node in old_nodes:
+        if old_node.text_type != TextType.TEXT:
+            new_nodes.append(old_node)
+            continue
+
+        last_index = 0
+        for match in pattern.finditer(old_node.text):
+            if match.start() > last_index:
+                new_nodes.append(
+                    TextNode(old_node.text[last_index : match.start()], TextType.TEXT)
+                )
+            new_nodes.append(TextNode(match.group(1), text_type, match.group(2)))
+            last_index = match.end()
+
+        if last_index < len(old_node.text):
+            new_nodes.append(TextNode(old_node.text[last_index:], TextType.TEXT))
+
+    return new_nodes
+
+
+def split_nodes_image(old_nodes: list[TextNode]) -> list[TextNode]:
+    return _split_nodes_by_pattern(old_nodes, _MARKDOWN_IMAGE_PATTERN, TextType.IMAGE)
+
+
+def split_nodes_link(old_nodes: list[TextNode]) -> list[TextNode]:
+    return _split_nodes_by_pattern(old_nodes, _MARKDOWN_LINK_PATTERN, TextType.LINK)
